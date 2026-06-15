@@ -1,0 +1,17 @@
+{{template "header" .}}
+<section class="auth-page">
+<div class="card auth-card">
+<h1>Inscription</h1>
+<p class="auth-hint">Creez un compte pour participer au forum.</p>
+<form action="/register" method="POST" class="auth-form">
+<div class="form-group"><label for="email">Adresse e-mail</label>
+<input type="email" id="email" name="email" required value="{{.Form.Email}}"></div>
+<div class="form-group"><label for="username">Nom d'utilisateur</label>
+<input type="text" id="username" name="username" required minlength="3" maxlength="50" value="{{.Form.Username}}"></div>
+<div class="form-group"><label for="password">Mot de passe</label>
+<input type="password" id="password" name="password" required minlength="6"></div>
+<button type="submit" class="btn btn-primary btn-block">S'inscrire</button>
+</form>
+<p class="auth-switch">Deja un compte ? <a href="/login">Se connecter</a></p>
+</div></section>
+{{template "footer" .}}

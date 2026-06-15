@@ -1,0 +1,22 @@
+# Binaire Go
+back/forum
+back/server
+
+# Base de donnees locale
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploads utilisateur
+front/static/uploads/*
+!front/static/uploads/.gitkeep
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Environnement
+.env
+.env.local

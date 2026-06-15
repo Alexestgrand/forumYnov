@@ -1,0 +1,32 @@
+{{define "header"}}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{if .Title}}{{.Title}} — {{end}}Forum Ynov</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="/" class="logo">Forum Ynov</a>
+            <nav class="main-nav">
+                <a href="/">Accueil</a>
+                {{if .User}}
+                    <a href="/posts/new">Nouveau post</a>
+                    <span class="nav-user">Bonjour, {{.User.Username}}</span>
+                    <form action="/logout" method="POST" class="inline-form">
+                        <button type="submit" class="btn btn-link">Déconnexion</button>
+                    </form>
+                {{else}}
+                    <a href="/login">Connexion</a>
+                    <a href="/register" class="btn btn-primary">Inscription</a>
+                {{end}}
+            </nav>
+        </div>
+    </header>
+    <main class="container main-content">
+        {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+        {{if .Success}}<div class="alert alert-success" role="alert">{{.Success}}</div>{{end}}
+{{end}}

@@ -1,0 +1,21 @@
+{{template "header" .}}
+<section class="page-header"><h1>{{if .Post.ID}}Modifier le post{{else}}Nouveau post{{end}}</h1></section>
+<div class="card">
+<form action="{{if .Post.ID}}/posts/{{.Post.ID}}/edit{{else}}/posts{{end}}" method="POST" enctype="multipart/form-data">
+<div class="form-group"><label for="title">Titre</label>
+<input type="text" id="title" name="title" required maxlength="200" value="{{.Post.Title}}"></div>
+<div class="form-group"><label for="content">Contenu</label>
+<textarea id="content" name="content" rows="8" required>{{.Post.Content}}</textarea></div>
+<div class="form-group"><label>Categories</label>
+<div class="checkbox-list">{{range .Categories}}
+<label class="checkbox-item"><input type="checkbox" name="categories" value="{{.ID}}" {{if .Selected}}checked{{end}}> {{.Name}}</label>
+{{end}}</div></div>
+<div class="form-group"><label for="image">Image du post</label>
+{{if .Post.ImageURL}}<p class="form-hint">Image actuelle : <img src="{{.Post.ImageURL}}" alt="Image actuelle" class="post-thumbnail"></p>{{end}}
+<input type="file" id="image" name="image" accept="image/*">
+<p class="form-hint">JPEG, PNG ou GIF. Laisser vide pour conserver l'image actuelle.</p></div>
+<div class="form-actions">
+<button type="submit" class="btn btn-primary">{{if .Post.ID}}Enregistrer{{else}}Publier{{end}}</button>
+<a href="{{if .Post.ID}}/posts/{{.Post.ID}}{{else}}/{{end}}" class="btn btn-link">Annuler</a>
+</div></form></div>
+{{template "footer" .}}

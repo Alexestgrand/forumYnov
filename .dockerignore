@@ -1,0 +1,12 @@
+.git
+.gitignore
+*.md
+!README.md
+*.db
+*.sqlite
+.env
+.env.local
+.idea/
+.vscode/
+front/static/uploads/*
+!front/static/uploads/.gitkeep

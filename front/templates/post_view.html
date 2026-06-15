@@ -1,0 +1,47 @@
+{{template "header" .}}
+<article class="card post-detail">
+<header><h1>{{.Post.Title}}</h1>
+<p class="post-meta">Par <strong>{{.Post.AuthorName}}</strong> — {{.Post.CreatedAt}}
+{{if .Post.UpdatedAt}}<span class="edited">(modifie le {{.Post.UpdatedAt}})</span>{{end}}</p>
+<div class="post-categories">{{range .Post.Categories}}<span class="tag">{{.Name}}</span>{{end}}</div>
+</header>
+{{if .Post.ImageURL}}<figure class="post-image"><img src="{{.Post.ImageURL}}" alt="Image du post"></figure>{{end}}
+<div class="post-content"><p>{{.Post.Content}}</p></div>
+<div class="post-actions">
+<div class="post-stats"><span>👍 {{.Post.LikeCount}}</span><span>👎 {{.Post.DislikeCount}}</span></div>
+{{if .User}}
+<div class="vote-buttons">
+<form action="/posts/{{.Post.ID}}/like" method="POST" class="inline-form"><button type="submit" class="btn btn-secondary">J'aime</button></form>
+<form action="/posts/{{.Post.ID}}/dislike" method="POST" class="inline-form"><button type="submit" class="btn btn-secondary">Je n'aime pas</button></form>
+</div>
+{{if .Post.IsAuthor}}
+<div class="author-actions">
+<a href="/posts/{{.Post.ID}}/edit" class="btn btn-secondary">Modifier</a>
+<form action="/posts/{{.Post.ID}}/delete" method="POST" class="inline-form"><button type="submit" class="btn btn-danger">Supprimer</button></form>
+</div>{{end}}{{end}}
+</div></article>
+<section class="comments-section">
+<h2>Commentaires ({{len .Comments}})</h2>
+{{if .User}}
+<form action="/posts/{{.Post.ID}}/comments" method="POST" class="card comment-form">
+<div class="form-group"><label for="content">Ajouter un commentaire</label>
+<textarea id="content" name="content" rows="4" required></textarea></div>
+<button type="submit" class="btn btn-primary">Publier</button></form>
+{{else}}<p class="guest-hint"><a href="/login">Connectez-vous</a> pour commenter.</p>{{end}}
+<div class="comment-list">{{range .Comments}}
+<article class="card comment-card" id="comment-{{.ID}}">
+<header class="comment-header"><strong>{{.AuthorName}}</strong><span class="post-meta">{{.CreatedAt}}</span></header>
+<p class="comment-content">{{.Content}}</p>
+<div class="comment-actions">
+<span>👍 {{.LikeCount}}</span><span>👎 {{.DislikeCount}}</span>
+{{if $.User}}
+<form action="/comments/{{.ID}}/like" method="POST" class="inline-form"><button type="submit" class="btn btn-link">J'aime</button></form>
+<form action="/comments/{{.ID}}/dislike" method="POST" class="inline-form"><button type="submit" class="btn btn-link">Je n'aime pas</button></form>
+{{if .IsAuthor}}
+<a href="/comments/{{.ID}}/edit" class="btn btn-link">Modifier</a>
+<form action="/comments/{{.ID}}/delete" method="POST" class="inline-form"><button type="submit" class="btn btn-link btn-danger-text">Supprimer</button></form>
+{{end}}{{end}}
+</div></article>{{end}}
+</div></section>
+<p class="back-link"><a href="/">Retour a l'accueil</a></p>
+{{template "footer" .}}

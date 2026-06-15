@@ -1,0 +1,49 @@
+{{template "header" .}}
+<section class="page-header">
+    <h1>Posts du forum</h1>
+    {{if .User}}<a href="/posts/new" class="btn btn-primary">Creer un post</a>{{end}}
+</section>
+{{if .StubNotice}}<div class="stub-notice">{{.StubNotice}}</div>{{end}}
+<section class="filters card">
+    <h2>Filtrer les posts</h2>
+    <form action="/" method="GET" class="filter-form">
+        <div class="form-group">
+            <label for="category">Categorie</label>
+            <select name="category" id="category">
+                <option value="">Toutes les categories</option>
+                {{range .Categories}}
+                <option value="{{.Slug}}" {{if eq $.Filters.Category .Slug}}selected{{end}}>{{.Name}}</option>
+                {{end}}
+            </select>
+        </div>
+        {{if .User}}
+        <div class="form-group checkbox-item">
+            <label><input type="checkbox" name="mine" value="1" {{if .Filters.Mine}}checked{{end}}> Mes posts uniquement</label>
+        </div>
+        <div class="form-group checkbox-item">
+            <label><input type="checkbox" name="liked" value="1" {{if .Filters.Liked}}checked{{end}}> Posts que j'ai aimes</label>
+        </div>
+        {{end}}
+        <button type="submit" class="btn btn-secondary">Appliquer</button>
+        <a href="/" class="btn btn-link">Reinitialiser</a>
+    </form>
+</section>
+<section class="post-list">
+    {{if .Posts}}
+    {{range .Posts}}
+    <article class="card post-card">
+        <h2><a href="/posts/{{.ID}}">{{.Title}}</a></h2>
+        <p class="post-meta">Par <strong>{{.AuthorName}}</strong> — {{.CreatedAt}}</p>
+        {{if .ImageURL}}<img src="{{.ImageURL}}" alt="Image du post" class="post-thumbnail">{{end}}
+        <p class="post-excerpt">{{.Excerpt}}</p>
+        <div class="post-categories">{{range .Categories}}<span class="tag">{{.Name}}</span>{{end}}</div>
+        <div class="post-stats">
+            <span>👍 {{.LikeCount}}</span>
+            <span>👎 {{.DislikeCount}}</span>
+            <span>💬 {{.CommentCount}}</span>
+        </div>
+    </article>
+    {{end}}
+    {{else}}<p class="empty-state">Aucun post ne correspond a vos criteres.</p>{{end}}
+</section>
+{{template "footer" .}}

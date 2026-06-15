@@ -1,0 +1,17 @@
+services:
+  forum:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - forum-data:/app/data
+      - ./front/static/uploads:/app/front/static/uploads
+    environment:
+      - PORT=8080
+      - DB_PATH=/app/data/forum.db
+      - TEMPLATES_PATH=/app/front/templates
+      - STATIC_PATH=/app/front/static
+    restart: unless-stopped
+
+volumes:
+  forum-data:
