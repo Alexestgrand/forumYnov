@@ -3,9 +3,10 @@ FROM golang:1.22-alpine AS builder
 
 WORKDIR /build
 
-COPY back/go.mod ./
-COPY back/cmd ./cmd
+COPY back/go.mod back/go.sum ./
+RUN go mod download
 
+COPY back/ ./
 RUN go build -o forum ./cmd/server
 
 # Runtime

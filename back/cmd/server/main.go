@@ -2,59 +2,15 @@ package main
 
 import (
 	"fmt"
-	"html/template"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+
+	"github.com/Alexestgrand/forumYnov/back/internal/auth"
+	"github.com/Alexestgrand/forumYnov/back/internal/db"
+	"github.com/Alexestgrand/forumYnov/back/internal/handlers"
 )
-
-// Serveur stub minimal : sert le front et affiche la page d'accueil.
-// Le coéquipier backend remplacera cette logique par les handlers métier.
-
-type User struct {
-	ID       string
-	Username string
-	Email    string
-}
-
-type Category struct {
-	ID       string
-	Name     string
-	Slug     string
-	Selected bool
-}
-
-type PostPreview struct {
-	ID           string
-	Title        string
-	Excerpt      string
-	AuthorName   string
-	CreatedAt    string
-	ImageURL     string
-	LikeCount    int
-	DislikeCount int
-	CommentCount int
-	Categories   []Category
-}
-
-type FilterState struct {
-	Category string
-	Mine     bool
-	Liked    bool
-}
-
-type PageData struct {
-	Title       string
-	User        *User
-	Error       string
-	Success     string
-	StubNotice  string
-	Categories  []Category
-	Posts       []PostPreview
-	Filters     FilterState
-	Form        map[string]string
-}
 
 func envOrDefault(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
@@ -65,108 +21,64 @@ func envOrDefault(key, fallback string) string {
 
 func main() {
 	port := envOrDefault("PORT", "8080")
+	dbPath := envOrDefault("DB_PATH", filepath.Join("data", "forum.db"))
 	templatesPath := envOrDefault("TEMPLATES_PATH", filepath.Join("front", "templates"))
 	staticPath := envOrDefault("STATIC_PATH", filepath.Join("front", "static"))
+	uploadsPath := filepath.Join(staticPath, "uploads")
 
-	tmpl, err := parseTemplates(templatesPath)
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
+		log.Fatalf("impossible de creer le dossier data: %v", err)
+	}
+	if err := os.MkdirAll(uploadsPath, 0o755); err != nil {
+		log.Fatalf("impossible de creer le dossier uploads: %v", err)
+	}
+
+	database, err := db.Open(dbPath)
+	if err != nil {
+		log.Fatalf("impossible d'ouvrir la base: %v", err)
+	}
+	defer database.Close()
+
+	tmpl, err := handlers.ParseTemplates(templatesPath)
 	if err != nil {
 		log.Fatalf("impossible de charger les templates: %v", err)
 	}
 
+	authService := &auth.Service{DB: database}
+	h := handlers.New(database, authService, tmpl, uploadsPath)
+
 	mux := http.NewServeMux()
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir(staticPath))))
-	mux.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(filepath.Join(staticPath, "uploads")))))
+	mux.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(uploadsPath))))
 
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" {
-			renderError(w, tmpl, http.StatusNotFound, "404.html", page("Page introuvable", "", ""))
-			return
-		}
-		data := PageData{
-			Title: "Accueil",
-			StubNotice: "Mode stub : le backend métier n'est pas encore branché. " +
-				"Cette page permet de valider le front et Docker.",
-			Categories: demoCategories(),
-			Posts:      []PostPreview{},
-			Filters:    FilterState{},
-		}
-		render(w, tmpl, "home.html", data)
-	})
+	mux.HandleFunc("GET /{$}", h.Home)
+	mux.HandleFunc("GET /login", h.LoginGet)
+	mux.HandleFunc("POST /login", h.LoginPost)
+	mux.HandleFunc("GET /register", h.RegisterGet)
+	mux.HandleFunc("POST /register", h.RegisterPost)
+	mux.HandleFunc("POST /logout", h.Logout)
 
-	mux.HandleFunc("/login", stubPage(tmpl, "login.html", "Connexion"))
-	mux.HandleFunc("/register", stubPage(tmpl, "register.html", "Inscription"))
+	mux.HandleFunc("GET /posts/new", h.PostNew)
+	mux.HandleFunc("POST /posts", h.PostCreate)
+	mux.HandleFunc("GET /posts/{id}", h.PostView)
+	mux.HandleFunc("GET /posts/{id}/edit", h.PostEditGet)
+	mux.HandleFunc("POST /posts/{id}/edit", h.PostEditPost)
+	mux.HandleFunc("POST /posts/{id}/delete", h.PostDelete)
+	mux.HandleFunc("POST /posts/{id}/comments", h.CommentCreate)
+	mux.HandleFunc("POST /posts/{id}/like", h.PostLike)
+	mux.HandleFunc("POST /posts/{id}/dislike", h.PostDislike)
 
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /comments/{id}/edit", h.CommentEditGet)
+	mux.HandleFunc("POST /comments/{id}/edit", h.CommentEditPost)
+	mux.HandleFunc("POST /comments/{id}/delete", h.CommentDelete)
+	mux.HandleFunc("POST /comments/{id}/like", h.CommentLike)
+	mux.HandleFunc("POST /comments/{id}/dislike", h.CommentDislike)
+
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprint(w, "ok")
 	})
 
-	// Routes métier : renvoient 503 tant que le backend n'est pas implémenté
-	stubRoutes := []string{
-		"/logout", "/posts", "/posts/new",
-	}
-	for _, route := range stubRoutes {
-		mux.HandleFunc(route, notImplemented)
-	}
-
-	log.Printf("Forum stub démarré sur http://0.0.0.0:%s", port)
+	log.Printf("Forum demarre sur http://0.0.0.0:%s", port)
 	log.Fatal(http.ListenAndServe(":"+port, mux))
-}
-
-func parseTemplates(root string) (*template.Template, error) {
-	var files []string
-	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-		if !info.IsDir() && filepath.Ext(path) == ".html" {
-			files = append(files, path)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return template.ParseFiles(files...)
-}
-
-func page(title, errMsg, okMsg string) PageData {
-	return PageData{Title: title, Error: errMsg, Success: okMsg, Form: map[string]string{}}
-}
-
-func stubPage(tmpl *template.Template, name, title string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost {
-			notImplemented(w, r)
-			return
-		}
-		render(w, tmpl, name, page(title, "", ""))
-	}
-}
-
-func notImplemented(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.WriteHeader(http.StatusServiceUnavailable)
-	fmt.Fprint(w, "Route non implémentée — en attente du backend Go.")
-}
-
-func render(w http.ResponseWriter, tmpl *template.Template, name string, data PageData) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := tmpl.ExecuteTemplate(w, name, data); err != nil {
-		log.Printf("erreur template %s: %v", name, err)
-		http.Error(w, "Erreur interne", http.StatusInternalServerError)
-	}
-}
-
-func renderError(w http.ResponseWriter, tmpl *template.Template, code int, name string, data PageData) {
-	w.WriteHeader(code)
-	render(w, tmpl, name, data)
-}
-
-func demoCategories() []Category {
-	return []Category{
-		{ID: "1", Name: "Général", Slug: "general"},
-		{ID: "2", Name: "Technologie", Slug: "technologie"},
-		{ID: "3", Name: "Aide", Slug: "aide"},
-	}
 }

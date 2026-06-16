@@ -1,79 +1,61 @@
-# Backend Go — Guide pour le coéquipier
+# Backend Go — Forum Ynov
 
-Ce dossier contient le serveur HTTP Go du forum. Le front (templates/CSS) se trouve dans `../front/`.
+Serveur HTTP du forum : authentification, SQLite, posts, commentaires, likes/dislikes.
 
-## État actuel
-
-Un **serveur stub** est présent dans `cmd/server/main.go` :
-- sert les fichiers statiques (`/static/`, `/uploads/`)
-- affiche la page d'accueil, login et inscription en lecture seule
-- renvoie `503` sur les routes métier non encore implémentées
-
-Remplace progressivement ce stub par la logique complète.
-
-## Structure recommandée
+## Structure
 
 ```
 back/
-├── cmd/server/main.go       # point d'entrée, routes, démarrage
+├── cmd/server/main.go          # Point d'entree et routes
 ├── internal/
-│   ├── db/                  # connexion SQLite, migrations, requêtes
-│   ├── handlers/            # handlers HTTP (auth, posts, comments…)
-│   ├── auth/                # bcrypt, sessions, cookies
-│   ├── middleware/          # auth obligatoire, logging
-│   └── models/              # structs métier
+│   ├── auth/                   # Sessions, cookies, bcrypt
+│   ├── db/                     # SQLite, schema, requetes
+│   ├── handlers/               # Handlers HTTP
+│   └── models/                 # Structures pour les templates
 └── go.mod
 ```
 
-## Bibliothèques autorisées
+## Fonctionnalites implementees
 
-- SQLite : `modernc.org/sqlite` ou `github.com/mattn/go-sqlite3`
-- Mots de passe : `golang.org/x/crypto/bcrypt`
-- UUID : `github.com/google/uuid`
+- Inscription / connexion / deconnexion
+- Sessions par cookie (expiration 24h, une session active par utilisateur)
+- Mots de passe hashes avec bcrypt
+- CRUD posts (avec categories multiples et image)
+- CRUD commentaires
+- Like / dislike (posts et commentaires, toggle)
+- Filtrage : categorie, mes posts, posts aimes
+- Pages d'erreur 404 / 500
+- Upload d'images JPEG, PNG, GIF (max 20 Mo)
 
-## Variables d'environnement
+## Base de donnees
 
-Lire depuis l'environnement (déjà configurées dans Docker) :
+Tables SQLite : `users`, `sessions`, `categories`, `posts`, `post_categories`, `comments`, `post_reactions`, `comment_reactions`.
 
-| Variable | Usage |
-|----------|-------|
-| `PORT` | Port d'écoute |
-| `DB_PATH` | Fichier SQLite |
-| `TEMPLATES_PATH` | Chemin vers `front/templates` |
-| `STATIC_PATH` | Chemin vers `front/static` |
+Categories par defaut : General, Technologie, Aide.
 
-## Contrat avec le front
-
-Voir [../front/CONTRACT.md](../front/CONTRACT.md) pour :
-- la liste complète des routes HTTP
-- les structures de données attendues par chaque template
-- les filtres et le format des formulaires
-
-## Checklist fonctionnelle
-
-- [ ] Schéma SQLite (users, sessions, posts, comments, categories, likes)
-- [ ] Inscription (email unique, mot de passe hashé bcrypt)
-- [ ] Connexion / déconnexion (cookie session avec expiration, 1 session/user)
-- [ ] CRUD posts (avec catégories multiples et image)
-- [ ] CRUD commentaires
-- [ ] Like / dislike (posts et commentaires)
-- [ ] Filtrage : catégorie, mes posts, posts likés
-- [ ] Protection des routes (guest vs user)
-- [ ] Pages d'erreur 404 et 500 via templates
-- [ ] Requêtes SQL : au minimum SELECT, CREATE, INSERT
-
-## Lancement local (sans Docker)
+## Lancement local
 
 ```bash
 cd back
-export TEMPLATES_PATH=../front/templates
-export STATIC_PATH=../front/static
-export DB_PATH=./forum.db
 go run ./cmd/server
 ```
 
-## Lancement avec Docker (depuis la racine)
+Variables utiles :
+
+```bash
+set TEMPLATES_PATH=../front/templates
+set STATIC_PATH=../front/static
+set DB_PATH=./forum.db
+```
+
+## Lancement Docker
+
+Depuis la racine :
 
 ```bash
 docker compose up --build
 ```
+
+## Contrat front
+
+Voir [../front/CONTRACT.md](../front/CONTRACT.md).

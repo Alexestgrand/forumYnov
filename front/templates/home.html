@@ -3,7 +3,6 @@
     <h1>Posts du forum</h1>
     {{if .User}}<a href="/posts/new" class="btn btn-primary">Creer un post</a>{{end}}
 </section>
-{{if .StubNotice}}<div class="stub-notice">{{.StubNotice}}</div>{{end}}
 <section class="filters card">
     <h2>Filtrer les posts</h2>
     <form action="/" method="GET" class="filter-form">
